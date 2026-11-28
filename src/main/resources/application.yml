@@ -1,0 +1,40 @@
+server:
+  port: 8080
+
+bank:
+  base-url: http://localhost:${server.port:8080}
+  connect-timeout: 1s
+  read-timeout: 2s
+
+deposit:
+  validation:
+    min-amount: 10
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      bankApi:
+        registerHealthIndicator: true
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 100
+        waitDurationInOpenState: 30s
+        permittedNumberOfCallsInHalfOpenState: 1
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+  retry:
+    instances:
+      bankStatusRead:
+        maxAttempts: 2
+        waitDuration: 50ms
+        retryExceptions:
+          - com.novio.fd.connector.BankConnectionException
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,circuitbreakers,circuitbreakerevents
+  health:
+    circuitbreakers:
+      enabled: true
